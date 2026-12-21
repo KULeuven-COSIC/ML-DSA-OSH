@@ -87,6 +87,7 @@ module coeff_decomposer(
                 a0_1 <= a0_0 - ((a1_0 << 19) - (a1_0 << 9));
             end
         end    
+        if (rst) valid_sr <= 0;
     end
     
 endmodule

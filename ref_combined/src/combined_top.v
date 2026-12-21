@@ -622,6 +622,7 @@ module combined_top #(
             dst_ready[2] = dst_ready_fsm; 
         end
         endcase
+        if (rst) rst_k = 3'b111;
     end
 
     reg [2:0] ready_i_mux;
@@ -2285,6 +2286,11 @@ module combined_top #(
         end
         endcase
 
+        // a reset reaches every unit, also those that the selected mode does not use
+        if (rst) begin
+            rst_enc = 1; rst_dec = 1; rst_geny = 1; rst_a = 1; rst_c = 1; rst_s = 1;
+            rst_op = {NUM_OPERATORS{1'b1}}; rst_decomp = 1; rst_mh = 1; rst_hint = 1;
+        end
     end
     
     integer i;
@@ -2669,6 +2675,11 @@ module combined_top #(
             
             ctr_a1 <= 0;
             ctr_a2 <= 0;
+        end
+        if (rst) begin
+            ctr_a1  <= 0;
+            ctr_a2  <= 0;
+            ctr_dec <= 0;
         end
     end
     
