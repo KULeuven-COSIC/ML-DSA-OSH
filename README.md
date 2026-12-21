@@ -29,10 +29,11 @@ make sim SIM=xsim TB=verify VEC=wycheproof  # Wycheproof vectors
 make sim SIM=verilator TB=sign VEC=gen      # generated vectors, GHDL + Verilator
 make sim TB=sign VEC=makehint               # MakeHint boundary vectors
 make sim TB=keygen VEC=expanda              # ExpandA rejection vectors (also sign, verify)
+make reset TB=sign VEC=expanda STEP=97     # reset in the middle of the operation every 97 clocks (also keygen, verify; Verilator)
 make lint                                   # GHDL + Verilator lint
 ```
 
-`SIM=xsim` sources the Vivado settings from `$VIVADO_SETTINGS` if `xvlog` is not on the `PATH`. `SIM=verilator` translates the VHDL Keccak core to Verilog with GHDL and needs `ghdl` and `verilator` (>= 5), e.g. from the [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build). `tb_sign_top` additionally checks that the z, c·t0 and r0 bound checks see every coefficient of every signing attempt. Failing vectors can be mapped back to their Wycheproof tcId or generator category with `python3 model/report.py <sim.log> <vector dir>`. GitHub Actions runs the model check, lint and all of these vector sets on every push.
+`SIM=xsim` sources the Vivado settings from `$VIVADO_SETTINGS` if `xvlog` is not on the `PATH`. `SIM=verilator` translates the VHDL Keccak core to Verilog with GHDL and needs `ghdl` and `verilator` (>= 5), e.g. from the [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build). `tb_sign_top` additionally checks that the z, c·t0 and r0 bound checks see every coefficient of every signing attempt. `make reset` interrupts each operation with a reset N clocks after its start (N = 1, 1 + STEP, ...), then runs the same vector again; the result must still equal the KAT. The core expects `rst` to be held for at least 4 clock cycles, with `mode` and `sec_lvl` already set. Failing vectors can be mapped back to their Wycheproof tcId or generator category with `python3 model/report.py <sim.log> <vector dir>`. GitHub Actions runs the model check, lint and all of these vector sets on every push.
 
 ## :book: Bibliography
 

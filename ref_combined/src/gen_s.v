@@ -174,6 +174,15 @@ module gen_s# (
                 sample_state <= sample_state + 1;
             end
         end
+        if (rst) begin
+            start_s      <= 0;
+            done_latch   <= 0;
+            done_sampler <= 0;
+            sample_state <= 0;
+            mode         <= 0;
+            for (i = 0; i < SAMPLER_NUM; i = i + 1)
+                re_sample[i] <= 0;
+        end
     
     end    
 endmodule

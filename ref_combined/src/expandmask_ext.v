@@ -260,6 +260,7 @@ module expandmask_ext #(
     
         case(cstate)
         S_HOLD: begin
+            ctr    <= 0;
             NONCE  <= 0;
             OFFSET <= 0;
 
