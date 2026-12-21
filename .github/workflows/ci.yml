@@ -79,6 +79,9 @@ jobs:
       - name: ExpandA rejection vectors (KeyGen, Sign, Verify)
         run: |
           for tb in keygen sign verify; do make sim SIM=verilator TB=$tb VEC=expanda; done
+      - name: Reset in the middle of an operation (KeyGen, Sign, Verify)
+        run: |
+          for tb in keygen sign verify; do make reset TB=$tb VEC=expanda STEP=97; done
       - name: Wycheproof verify vectors
         run: make sim SIM=verilator TB=verify VEC=wycheproof
       - name: Fresh vectors from the reference model (seed = run id)

@@ -138,8 +138,14 @@ module tb_verify_top;
     integer n_pass = 0, n_fail = 0;
     reg     vec_err = 0;
 
+    // reset in the middle of an operation (see the end of the main always block)
+    integer reset_at = 0, op_clk = 0, rst_left = 0, n_reset = 0;
+    reg     injected = 0;
+    initial if (!$value$plusargs("reset_at=%d", reset_at)) reset_at = 0;
+
     task finish_tb;
     begin
+        if (reset_at != 0) $display("RESETS: %0d of %0d vectors interrupted at clock %0d", n_reset, n_pass + n_fail, reset_at);
         $display("TEST SUMMARY: %0d passed, %0d failed", n_pass, n_fail);
         $finish;
     end
@@ -699,6 +705,26 @@ module tb_verify_top;
             endcase
         end 
         endcase
+        // Reset in the middle of an operation (run with +reset_at=N, sim/reset_sweep.sh): N clocks after start, hold rst for
+        // 4 clocks, then run the same test vector again from S_INIT. Each vector is interrupted once; the result must still
+        // equal the KAT. Without +reset_at nothing changes.
+        if (reset_at != 0) begin
+            op_clk <= (state == S_START) ? 0 : op_clk + 1;
+            if (rst_left != 0) begin
+                rst      <= 1;
+                rst_left <= rst_left - 1;
+                state    <= S_INIT;
+                ctr      <= 0;
+            end else if (!injected && state != S_INIT && state != S_STOP && op_clk == reset_at) begin
+                injected <= 1;
+                n_reset  = n_reset + 1;
+                rst      <= 1;
+                rst_left <= 3;
+                state    <= S_INIT;
+                ctr      <= 0;
+            end
+            if (state == S_STOP) injected <= 0;
+        end
     end
   
     always #(`P/2) clk = ~clk;

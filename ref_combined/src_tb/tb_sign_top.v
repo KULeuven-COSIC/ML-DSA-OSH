@@ -135,8 +135,14 @@ module tb_sign_top;
     integer n_pass = 0, n_fail = 0;
     reg     vec_err = 0;
 
+    // reset in the middle of an operation (see the end of the main always block)
+    integer reset_at = 0, op_clk = 0, rst_left = 0, n_reset = 0;
+    reg     injected = 0;
+    initial if (!$value$plusargs("reset_at=%d", reset_at)) reset_at = 0;
+
     task finish_tb;
     begin
+        if (reset_at != 0) $display("RESETS: %0d of %0d vectors interrupted at clock %0d", n_reset, n_pass + n_fail, reset_at);
         $display("TEST SUMMARY: %0d passed, %0d failed", n_pass, n_fail);
         $finish;
     end
@@ -896,6 +902,26 @@ module tb_sign_top;
             endcase
         end
         endcase
+        // Reset in the middle of an operation (run with +reset_at=N, sim/reset_sweep.sh): N clocks after start, hold rst for
+        // 4 clocks, then run the same test vector again from S_INIT. Each vector is interrupted once; the result must still
+        // equal the KAT. Without +reset_at nothing changes.
+        if (reset_at != 0) begin
+            op_clk <= (state == S_START) ? 0 : op_clk + 1;
+            if (rst_left != 0) begin
+                rst      <= 1;
+                rst_left <= rst_left - 1;
+                state    <= S_INIT;
+                ctr      <= 0;
+            end else if (!injected && state != S_INIT && state != S_STOP && op_clk == reset_at) begin
+                injected <= 1;
+                n_reset  = n_reset + 1;
+                rst      <= 1;
+                rst_left <= 3;
+                state    <= S_INIT;
+                ctr      <= 0;
+            end
+            if (state == S_STOP) injected <= 0;
+        end
     end
   
   // Norm-check coverage (white-box): in every signing attempt, the z, c*t0 and r0 bound
@@ -907,10 +933,11 @@ module tb_sign_top;
       tb_K = (sec_lvl == 2) ? 4 : (sec_lvl == 3) ? 6 : 8;
       tb_L = (sec_lvl == 2) ? 4 : (sec_lvl == 3) ? 5 : 7;
       cstate2_q <= DUT.cstate2;
+      if (rst) begin nb_z = 0; nb_ct0 = 0; nb_r0 = 0; end  // an interrupted attempt starts over (+reset_at)
       if (DUT.validi_norm && DUT.cstate2 == 5'd7)  nb_z   = nb_z + 1;
       if (DUT.validi_norm && DUT.cstate2 == 5'd9)  nb_ct0 = nb_ct0 + 1;
       if (DUT.validi_norm && DUT.cstate2 == 5'd10) nb_r0  = nb_r0 + 1;
-      if (DUT.cstate2 == 5'd11 && cstate2_q != 5'd11) begin
+      if (!rst && DUT.cstate2 == 5'd11 && cstate2_q != 5'd11) begin
           if (nb_z != tb_L*64 || nb_ct0 != tb_K*64 || nb_r0 != tb_K*64) begin
               $display("[Sign, KAT #%0d] WRONG: norm check saw %0d/%0d (z), %0d/%0d (ct0), %0d/%0d (r0) beats",
                        c, nb_z, tb_L*64, nb_ct0, tb_K*64, nb_r0, tb_K*64);

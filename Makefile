@@ -4,6 +4,7 @@
 #   make sim TB=sign VEC=makehint          # signatures that hit the MakeHint boundary (issue #1)
 #   make sim TB=keygen VEC=expanda         # keys whose ExpandA hits reject-reject-accept in one cycle
 #   make sim TB=sign VEC=gen SIM=verilator # freshly generated vectors with GHDL + Verilator
+#   make reset TB=sign VEC=expanda STEP=997 # reset in the middle of the operation, every STEP clocks (Verilator)
 #   make lint
 #   make model                             # check the Python reference model against the KATs
 
@@ -13,6 +14,7 @@ VEC    ?= kat
 SEED   ?= 1
 N      ?= 1
 PYTHON ?= python3
+STEP   ?= 997
 
 WYCHEPROOF_COMMIT ?= d17cc89fa5c8f4f4d378b5385ebf75da5d0926c9
 WYCHEPROOF_URL    := https://raw.githubusercontent.com/C2SP/wycheproof/$(WYCHEPROOF_COMMIT)/testvectors_v1
@@ -33,10 +35,13 @@ count = $(shell grep -c . $(VEC_DIR)/$(OP_$(TB))_$(1).txt)
 DEFS_xsim      = -d NUM_TV_44=$(call count,44) -d NUM_TV_65=$(call count,65) -d NUM_TV_87=$(call count,87)
 DEFS_verilator = -DNUM_TV_44=$(call count,44) -DNUM_TV_65=$(call count,65) -DNUM_TV_87=$(call count,87)
 
-.PHONY: sim lint model vectors gen wycheproof clean
+.PHONY: sim reset lint model vectors gen wycheproof clean
 
 sim: $(if $(filter kat makehint expanda,$(VEC)),,$(VEC_DIR)/SigVer_pk_87.txt)
 	sim/run_$(SIM).sh $(TB) $(VEC_DIR) $(DEFS_$(SIM))
+
+reset: $(if $(filter kat makehint expanda,$(VEC)),,$(VEC_DIR)/SigVer_pk_87.txt)
+	sim/reset_sweep.sh $(TB) $(VEC_DIR) $(STEP) $(DEFS_verilator)
 
 lint:
 	sim/lint.sh
