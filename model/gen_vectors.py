@@ -11,6 +11,8 @@ case additionally asserts that the model gives the intended verdict.
 SigVer categories (each --n times per level, unless noted):
   valid          hedged signature, random message/context
   tamper         valid signature with a flipped bit in c~, z or the message
+  max_len        valid signature, 8192-byte message and 255-byte context (once per level;
+                 the largest input of the testbenches, also added to SigGen)
   z_bound        real key, signer patched to emit ||z||inf >= gamma1-beta (c~, h consistent)
   forged_*       signatures for a public key with t1 = 0, where c~ can be computed for
                  any z and h (the same trick Wycheproof uses). This isolates single checks:
@@ -161,6 +163,13 @@ def gen_level(lvl, rng, n):
     S.random_bytes = rng.randbytes
     keygen, siggen, sv = [], [], []
     zmax = S.gamma_1 - S.beta - 1
+
+    # largest formatted message: 8449 bytes, so the last 64-bit word is only partly used
+    pk, sk = S.key_derive(rng.randbytes(32))
+    msg, ctx = rng.randbytes(8192), rng.randbytes(255)
+    sig = S.sign(sk, msg, ctx, deterministic=True)
+    siggen.append(dict(sk=sk, message=msg, mlen=len(msg), ctx=ctx, ctxlen=len(ctx), signature=sig))
+    sv.append(sigver(S, pk, msg, ctx, sig, 'max_len', True))
 
     for _ in range(n):
         seed = rng.randbytes(32)

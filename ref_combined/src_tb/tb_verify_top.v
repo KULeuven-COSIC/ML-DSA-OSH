@@ -77,9 +77,9 @@ module tb_verify_top;
     localparam MAX_MLEN_3 = 8192*8; // pad testvectors to this length
     localparam MAX_MLEN_5 = 8192*8; // pad testvectors to this length
     
-    localparam MAX_FMTDLEN_2 = MAX_MLEN_2 + 2*8 + `CTX_WIDTH;
-    localparam MAX_FMTDLEN_3 = MAX_MLEN_3 + 2*8 + `CTX_WIDTH;
-    localparam MAX_FMTDLEN_5 = MAX_MLEN_5 + 2*8 + `CTX_WIDTH;
+    localparam MAX_FMTDLEN_2 = ((MAX_MLEN_2 + 2*8 + `CTX_WIDTH + 63) / 64) * 64; // full 64-bit words
+    localparam MAX_FMTDLEN_3 = ((MAX_MLEN_3 + 2*8 + `CTX_WIDTH + 63) / 64) * 64; // full 64-bit words
+    localparam MAX_FMTDLEN_5 = ((MAX_MLEN_5 + 2*8 + `CTX_WIDTH + 63) / 64) * 64; // full 64-bit words
 
     reg valid_i, ready_o;
     wire ready_i, valid_o;
